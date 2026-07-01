@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master File Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 20px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2d2d2d; padding-bottom: 15px; }
+        .btn { background: #0078d4; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
+        .btn:hover { background: #106ebe; }
+        .workspace { display: flex; margin-top: 20px; height: 78vh; gap: 15px; }
+        .panel { background: #1e1e1e; border-radius: 8px; padding: 15px; overflow-y: auto; border: 1px solid #2d2d2d; }
+        .sidebar { width: 35%; }
+        .main-display { width: 65%; }
+        h3 { margin-top: 0; color: #0078d4; border-bottom: 1px solid #2d2d2d; padding-bottom: 5px; }
+        .item { padding: 10px; margin: 6px 0; border-radius: 4px; cursor: pointer; display: flex; align-items: center; transition: 0.2s; }
+        .folder-type { background: rgba(255, 202, 40, 0.1); color: #ffca28; border: 1px solid rgba(255, 202, 40, 0.2); }
+        .file-type { background: rgba(240, 240, 240, 0.05); color: #eceff1; border: 1px solid rgba(240, 240, 240, 0.1); }
+        .item:hover { transform: translateX(4px); background: #2d2d2d; }
+        .icon { margin-right: 12px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h2>📂 Master Reader & File Manager</h2>
+        <button class="btn" onclick="browseLocalFolder()">Select System Folder</button>
+    </div>
+
+    <div class="workspace">
+        <div class="panel sidebar">
+            <h3>Subdirectories</h3>
+            <div id="folderContainer">Click the button above to target a system folder...</div>
+        </div>
+        
+        <div class="panel main-display">
+            <h3>Files in Folder</h3>
+            <div id="fileContainer">No directory selected.</div>
+        </div>
+    </div>
+
+    <script>
+        async function browseLocalFolder() {
+            try {
+                // Windows native directory explorer handshake
+                const folderHandle = await window.showDirectoryPicker();
+                
+                const folderBox = document.getElementById('folderContainer');
+                const fileBox = document.getElementById('fileContainer');
+                
+                folderBox.innerHTML = '';
+                fileBox.innerHTML = '';
+
+                for await (const entry of folderHandle.values()) {
+                    const uiRow = document.createElement('div');
+                    
+                    if (entry.kind === 'directory') {
+                        uiRow.className = 'item folder-type';
+                        uiRow.innerHTML = `<span class="icon">📁</span><b>${entry.name}</b>`;
+                        folderBox.appendChild(uiRow);
+                    } else if (entry.kind === 'file') {
+                        uiRow.className = 'item file-type';
+                        uiRow.innerHTML = `<span class="icon">📄</span>${entry.name}`;
+                        
+                        uiRow.onclick = async () => {
+                            const meta = await entry.getFile();
+                            alert(`File: ${meta.name}\nSize: ${(meta.size / 1024).toFixed(2)} KB\nFormat: ${meta.type || 'Generic Binary'}`);
+                        };
+                        fileBox.appendChild(uiRow);
+                    }
+                }
+            } catch (fail) {
+                if (fail.name !== 'AbortError') {
+                    alert("Permission denied or access error.");
+                }
+            }
+        }
+    </script>
+</body>
+</html>
